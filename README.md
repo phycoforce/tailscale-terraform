@@ -13,6 +13,7 @@ history for a policy that is now security-critical.
 | `acl.tf` + `policy.hujson` | `tailscale_acl.policy` | The whole policy file |
 | `dns.tf` | `tailscale_dns_configuration.dns` | MagicDNS, (no) global nameservers, split DNS |
 | `devices.tf` | `tailscale_device_subnet_routes.*` | Enabled routes on aionios and german-vps |
+| `settings.tf` | `tailscale_tailnet_settings.settings` | Admin-console policy editor locked |
 
 `devices.tf` also asserts, without managing them, that both servers have key
 expiry disabled and that german-vps is tagged exactly `tag:container`.
@@ -32,9 +33,11 @@ just drift    # clean / DRIFT / ERROR in one line
 ```
 
 **The target after every change is an empty plan.** After `apply`, `plan`
-must say "No changes". Edit the policy only in `policy.hujson` and never in
-the admin console: a console edit shows up as drift, and the next apply
-reverts it.
+must say "No changes". Edit the policy only in `policy.hujson`. The admin
+console's policy editor is locked (`settings.tf`). For an emergency edit
+without `tofu`, switch the lock off in the console and make the edit, then
+copy the change into `policy.hujson` and re-apply, which also turns the lock
+back on.
 
 ## Invariants
 

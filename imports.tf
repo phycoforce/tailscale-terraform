@@ -14,6 +14,11 @@ import {
   id = "dns_configuration"
 }
 
+import {
+  to = tailscale_tailnet_settings.settings
+  id = "tailnet_settings"
+}
+
 # Per-device routes are imported by node ID.
 import {
   to = tailscale_device_subnet_routes.aionios
