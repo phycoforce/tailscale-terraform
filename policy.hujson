@@ -1,0 +1,70 @@
+{
+	// tag:container = german-vps (Hetzner exit node). It re-auths with
+	// TS_AUTH_ONCE + an OAuth key, so this owner entry must stay or the VPS
+	// loses its tag.
+	"tagOwners": {
+		"tag:container": ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Members' own devices: the whole tailnet, including aionios's subnet
+		// route 10.0.20.0/24.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["*"],
+			"ip":  ["*"],
+		},
+		// Members: internet via exit nodes (german-vps, aionios). Explicit so
+		// exit-node use never hinges on the "*" above.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["autogroup:internet"],
+			"ip":  ["*"],
+		},
+		// tag:container deliberately has NO grants: it answers connections
+		// (SSH from members, exit-node forwarding) but can never start one into
+		// the tailnet or the advertised subnets.
+	],
+
+	"ssh": [
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["autogroup:self"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+	],
+
+	"tests": [
+		{
+			"src": "100.70.173.21", // MacBook, i.e. a member device
+			"accept": [
+				"tag:container:22", // ssh to german-vps (away-from-home admin path)
+				"100.110.133.126:22", // aionios
+				"10.0.20.249:443", // internal ingress via aionios subnet route
+				"10.0.20.1:53", // tailnet DNS (router) via aionios subnet route
+				"1.1.1.1:443", // internet via an exit node
+			],
+		},
+		{
+			"src":    "100.70.173.21", // MacBook, i.e. a member device
+			"proto":  "udp",
+			"accept": ["10.0.20.1:53"], // tailnet DNS (router) via aionios subnet route
+		},
+		{
+			"src": "tag:container",
+			"deny": [
+				"100.110.133.126:22", // aionios
+				"100.64.28.54:22", // temperantia-2
+				"100.70.173.21:22", // MacBook
+				"100.70.87.120:22", // Z Fold
+				"10.0.20.10:22", // aionios via subnet route
+				"10.0.20.249:443", // internal ingress
+				"10.0.20.246:5432", // postgres LB
+				"192.168.0.1:443", // router mgmt
+				"192.168.0.2:22", // switch mgmt
+				"1.1.1.1:443", // exit-node use via aionios
+			],
+		},
+	],
+}

@@ -1,0 +1,21 @@
+# Local .terraform directories & state
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Variable files — contain the OAuth client secret
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Private
+.private
+
+# Local plan files (created by `just apply`; contain the OAuth client secret)
+.tfplan
+
+# LLM
+CLAUDE.md
