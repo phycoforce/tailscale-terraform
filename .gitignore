@@ -6,10 +6,10 @@
 crash.log
 crash.*.log
 
-# Variable files — contain the OAuth client secret
+# Variable files — secrets come from 1Password via terraform.tfvars.tpl; keep
+# any rendered or legacy tfvars out of git
 *.tfvars
 *.tfvars.json
-!example.tfvars
 
 # Private
 .private

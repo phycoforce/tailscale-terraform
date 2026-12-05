@@ -71,12 +71,33 @@ These are load-bearing. Each one is also commented where it lives.
 
 ## Credentials
 
-Create an OAuth client in the admin console (Settings → Trust credentials)
-with the scopes **`policy_file`**, **`dns`**, **`devices:core:read`** and
-**`devices:routes`**, then copy `example.tfvars` to `terraform.tfvars`
-(gitignored) and fill in the ID and secret. Alternatively, export
-`TAILSCALE_OAUTH_CLIENT_ID` / `TAILSCALE_OAUTH_CLIENT_SECRET` and keep no
-tfvars.
+The provider authenticates with an OAuth client (admin console → Settings →
+Trust credentials) with the scopes **`policy_file`**, **`dns`**,
+**`devices:core:read`** and **`devices:routes`**. Its ID and secret live in
+the 1Password `tailscale` vault and are never written to disk. The committed
+`terraform.tfvars.tpl` holds `op://` references; the `just` recipes resolve it
+with `op inject` and stream the result to tofu as `-var-file=<(...)`.
+
+| Reference | Used for |
+|---|---|
+| `op://tailscale/tailscale-terraform/OAUTH_CLIENT_ID` | provider `oauth_client_id` |
+| `op://tailscale/tailscale-terraform/OAUTH_CLIENT_SECRET` | provider `oauth_client_secret` |
+
+The `tailscale` vault is kept separate from `infrastructure` so that a CI
+service account could be granted this vault alone. Don't grant it to the
+1Password Connect server, which the cluster also uses. The
+`kubernetes/tailscale` item is a different credential.
+
+`op` authenticates through the 1Password desktop app (Settings → Developer →
+Integrate with 1Password CLI); the first call in each terminal asks for
+approval. Running tofu by hand needs the same var file:
+
+```sh
+tofu plan -var-file=<(op inject -i terraform.tfvars.tpl)
+```
+
+Alternatively, export `TAILSCALE_OAUTH_CLIENT_ID` /
+`TAILSCALE_OAUTH_CLIENT_SECRET` and pass no var file.
 
 The secret never reaches state: provider configuration is not stored there,
 and no managed resource holds a secret. Plan files *do* embed variable values,
@@ -84,10 +105,10 @@ so `.tfplan` is gitignored and `just apply` deletes it on exit.
 
 ## Bootstrapping a workstation
 
-1. Install `tofu` (>= 1.12) and optionally `just`.
+1. Install `tofu` (>= 1.12), `just`, and the 1Password app and CLI (`op`),
+   with the app's CLI integration enabled.
 2. `just init`
-3. Create `terraform.tfvars` from `example.tfvars`.
-4. `just plan`. On a fresh checkout with no state, the import blocks in
+3. `just plan`. On a fresh checkout with no state, the import blocks in
    `imports.tf` re-adopt everything. The plan must show only imports, with no
    changes.
 
