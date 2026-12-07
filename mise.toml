@@ -1,0 +1,95 @@
+# Tasks for the tailnet. List them with `mise tasks`.
+#
+# The OAuth client comes from 1Password through `op inject` at run time, via
+# the 1Password desktop app. Keep OP_* tokens and env files out of [env]:
+# anything set there reaches every process mise starts in this repo.
+#
+# Each var file is captured into a variable before tofu sees it, so an
+# `op inject` failure stops the task. A bare -var-file=<(...) hides that
+# failure and hands tofu an empty file.
+
+[tasks.template]
+description = "Resolve a template's op:// references from 1Password to stdout"
+hide = true
+usage = 'arg "<file>" help="Template path, relative to the repo root"'
+run = 'op inject --in-file "$usage_file"'
+
+[tasks.init]
+description = "Initialise the module"
+usage = 'arg "[args]" var=#true help="Extra arguments for tofu init"'
+run = '''
+eval "args=(${usage_args:-})"
+tofu init "${args[@]}"
+'''
+
+[tasks.fmt]
+description = "Format all HCL"
+usage = 'arg "[args]" var=#true help="Extra arguments for tofu fmt"'
+run = '''
+eval "args=(${usage_args:-})"
+tofu fmt -recursive "${args[@]}"
+'''
+
+[tasks.validate]
+description = "Validate the module"
+usage = 'arg "[args]" var=#true help="Extra arguments for tofu validate"'
+run = '''
+eval "args=(${usage_args:-})"
+tofu validate "${args[@]}"
+'''
+
+[tasks.plan]
+description = "Preview changes (also runs the policy's tests against the validate API)"
+usage = 'arg "[args]" var=#true help="Extra arguments for tofu plan"'
+run = '''
+eval "args=(${usage_args:-})"
+vars="$(mise run template terraform.tfvars.tpl)"
+tofu plan -var-file=<(printf '%s\n' "$vars") "${args[@]}"
+'''
+
+# The prompt comes after the plan is shown, so this uses `read` rather than
+# mise's `confirm` (which asks before the task starts). The plan file embeds
+# the OAuth secret; the trap deletes it however the task exits.
+[tasks.apply]
+description = "Plan, confirm, then apply exactly that plan"
+interactive = true
+usage = 'arg "[args]" var=#true help="Extra arguments for the tofu plan step"'
+run = '''
+eval "args=(${usage_args:-})"
+trap 'rm -f .tfplan' EXIT
+vars="$(mise run template terraform.tfvars.tpl)"
+tofu plan -out=.tfplan -var-file=<(printf '%s\n' "$vars") "${args[@]}"
+read -rp $'\nApply this plan to the tailnet? [y/N] ' answer
+if [[ "$answer" == [yY] ]]; then
+    tofu apply .tfplan
+else
+    echo "aborted — nothing applied"
+fi
+'''
+
+[tasks.drift]
+description = "Quick drift check (empty plan = healthy)"
+run = '''
+vars="$(mise run template terraform.tfvars.tpl)"
+rc=0
+tofu plan -detailed-exitcode -no-color -var-file=<(printf '%s\n' "$vars") >/dev/null 2>&1 || rc=$?
+case $rc in
+    0) echo "tailnet: clean (no drift)" ;;
+    2) echo "tailnet: DRIFT — run: mise run plan"; exit 1 ;;
+    *) echo "tailnet: ERROR (failed test or postcondition?) — run: mise run plan"; exit 1 ;;
+esac
+'''
+
+[tasks.state]
+description = "List every resource in state"
+usage = 'arg "[args]" var=#true help="Extra arguments for tofu state list"'
+run = '''
+eval "args=(${usage_args:-})"
+tofu state list "${args[@]}"
+'''
+
+[task_config]
+shell = "bash -euo pipefail -c"
+
+[settings]
+task.quiet = true

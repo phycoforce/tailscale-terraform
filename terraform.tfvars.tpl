@@ -1,4 +1,4 @@
-# Rendered at run time by `just template` (op inject) and streamed to tofu as
+# Rendered at run time by `mise run template` (op inject) and streamed to tofu as
 # -var-file=<(...); the resolved values are never written to disk. Secrets live
 # in the 1Password "tailscale" vault.
 #

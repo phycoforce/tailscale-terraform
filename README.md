@@ -26,11 +26,16 @@ advertised routes (set on the device itself).
 ## Day-to-day usage
 
 ```sh
-just          # list recipes
-just plan     # preview; also runs the policy's tests via Tailscale's validate API
-just apply    # plan → confirm → apply exactly that plan file
-just drift    # clean / DRIFT / ERROR in one line
+mise tasks       # list tasks
+mise run plan    # preview; also runs the policy's tests via Tailscale's validate API
+mise run apply   # plan → confirm → apply exactly that plan file
+mise run drift   # clean / DRIFT / ERROR in one line
 ```
+
+Extra arguments go straight to tofu, e.g.
+`mise run plan -target=tailscale_acl.policy` or `mise run init -upgrade`. For
+`apply` they go to the plan step, so the confirmation still covers exactly
+what gets applied.
 
 **The target after every change is an empty plan.** After `apply`, `plan`
 must say "No changes". Edit the policy only in `policy.hujson`. The admin
@@ -75,8 +80,10 @@ The provider authenticates with an OAuth client (admin console → Settings →
 Trust credentials) with the scopes **`policy_file`**, **`dns`**,
 **`devices:core:read`** and **`devices:routes`**. Its ID and secret live in
 the 1Password `tailscale` vault and are never written to disk. The committed
-`terraform.tfvars.tpl` holds `op://` references; the `just` recipes resolve it
-with `op inject` and stream the result to tofu as `-var-file=<(...)`.
+`terraform.tfvars.tpl` holds `op://` references. The tasks in `mise.toml`
+resolve it with `op inject`, keep the result in a shell variable, and stream it
+to tofu as `-var-file=<(...)`. If `op inject` fails, the task stops before tofu
+runs. (A bare `<(op inject ...)` would hide that and give tofu an empty file.)
 
 | Reference | Used for |
 |---|---|
@@ -101,14 +108,15 @@ Alternatively, export `TAILSCALE_OAUTH_CLIENT_ID` /
 
 The secret never reaches state: provider configuration is not stored there,
 and no managed resource holds a secret. Plan files *do* embed variable values,
-so `.tfplan` is gitignored and `just apply` deletes it on exit.
+so `.tfplan` is gitignored and `mise run apply` deletes it on exit.
 
 ## Bootstrapping a workstation
 
-1. Install `tofu` (>= 1.12), `just`, and the 1Password app and CLI (`op`),
+1. Install `tofu` (>= 1.12), `mise`, and the 1Password app and CLI (`op`),
    with the app's CLI integration enabled.
-2. `just init`
-3. `just plan`. On a fresh checkout with no state, the import blocks in
+2. `mise trust` (once per checkout, so mise loads `mise.toml`)
+3. `mise run init`
+4. `mise run plan`. On a fresh checkout with no state, the import blocks in
    `imports.tf` re-adopt everything. The plan must show only imports, with no
    changes.
 

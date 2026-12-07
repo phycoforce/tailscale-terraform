@@ -4,7 +4,7 @@
 # 🔴 tailscale_acl REPLACES the entire policy on every write — there is no
 # merge, and the provider's update sends no ETag, so a console edit made
 # between `plan` and `apply` is silently overwritten. Plan, read the diff,
-# apply exactly that plan file (`just apply`).
+# apply exactly that plan file (`mise run apply`).
 #
 # Diffing (provider 0.30.0, source-verified): config and state are both run
 # through hujson.Format() before comparison, so indentation/alignment
