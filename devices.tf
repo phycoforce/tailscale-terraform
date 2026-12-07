@@ -1,7 +1,7 @@
 # Devices are looked up by MagicDNS name and never managed as a whole: only
 # their enabled routes are in state. The postconditions below are read-only
 # guards on facts that live outside Terraform's write scope; a violation
-# fails the plan (and `just drift`), it does not try to fix anything.
+# fails the plan (and `mise run drift`), it does not try to fix anything.
 
 locals {
   tailnet_domain = "tailba8af.ts.net"

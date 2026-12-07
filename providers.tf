@@ -11,7 +11,7 @@ terraform {
 # Auth is an OAuth client (admin console → Settings → Trust credentials) with
 # scopes policy_file, dns, devices:core:read and devices:routes — nothing that
 # can mint auth keys or touch other devices' settings. terraform.tfvars.tpl
-# holds op:// references that the justfile resolves from 1Password and passes
+# holds op:// references that the mise tasks resolve from 1Password and pass
 # as -var-file=<(...). With no var file, export TAILSCALE_OAUTH_CLIENT_ID /
 # TAILSCALE_OAUTH_CLIENT_SECRET instead.
 #

@@ -14,7 +14,7 @@ crash.*.log
 # Private
 .private
 
-# Local plan files (created by `just apply`; contain the OAuth client secret)
+# Local plan files (created by `mise run apply`; contain the OAuth client secret)
 .tfplan
 
 # LLM
